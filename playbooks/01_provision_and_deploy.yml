@@ -1,0 +1,79 @@
+- name: Automated z/OS COBOL Build and Batch Execution via Zowe
+  hosts: zos_lpar1
+  gather_facts: false
+  vars:
+    hlq: ZOSMF.DEMO
+    zowe_endpoint: "http://127.0.0.1:7554"
+    cobol_src: src/mainframe/PAYROLL.cbl
+    jcl_src: src/mainframe/COMPGO.jcl
+  tasks:
+    - name: Authenticate with Zowe API Mediation Layer (JWT Token)
+      zowe_auth:
+        endpoint: "{{ zowe_endpoint }}"
+        username: ZOSUSER
+        profile: zosmf_sim
+      register: auth_result
+
+    - name: Provision COBOL source PDS dataset
+      ibm.ibm_zos_core.zos_data_set:
+        name: "{{ hlq }}.COBOL"
+        type: pds
+        space_primary: 5
+        space_type: trk
+        record_format: FB
+        record_length: 80
+        state: present
+      register: cobol_ds
+
+    - name: Provision JCL PDS dataset
+      ibm.ibm_zos_core.zos_data_set:
+        name: "{{ hlq }}.JCL"
+        type: pds
+        space_primary: 2
+        space_type: trk
+        record_format: FB
+        record_length: 80
+        state: present
+
+    - name: Provision LOAD library PDSE dataset
+      ibm.ibm_zos_core.zos_data_set:
+        name: "{{ hlq }}.LOAD"
+        type: pdse
+        space_primary: 10
+        space_type: trk
+        record_format: U
+        record_length: 0
+        state: present
+
+    - name: Upload COBOL source member to ZOSMF.DEMO.COBOL(PAYROLL)
+      zowe_files:
+        action: upload
+        src: "{{ cobol_src }}"
+        dest: "{{ hlq }}.COBOL(PAYROLL)"
+        encoding: UTF-8
+
+    - name: Upload JCL member to ZOSMF.DEMO.JCL(COMPGO)
+      zowe_files:
+        action: upload
+        src: "{{ jcl_src }}"
+        dest: "{{ hlq }}.JCL(COMPGO)"
+        encoding: UTF-8
+
+    - name: Submit JCL job via Zowe z/OSMF REST Jobs API
+      ibm.ibm_zos_core.zos_job_submit:
+        src: "{{ hlq }}.JCL(COMPGO)"
+        location: data_set
+        wait_time_s: 10
+        return_output: true
+      register: job_output
+
+    - name: Verify job return code is CC 0000
+      ansible.builtin.assert:
+        that:
+          - job_output.ret_code == "CC 0000"
+        success_msg: "Job {{ job_output.job_id }} completed cleanly with {{ job_output.ret_code }}"
+        fail_msg: "Job {{ job_output.job_id }} failed with {{ job_output.ret_code }}"
+
+    - name: Display JES2 SYSOUT payroll report
+      ansible.builtin.debug:
+        var: job_output.sysout

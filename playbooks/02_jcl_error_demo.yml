@@ -1,0 +1,41 @@
+- name: Demonstrate JCL Failure Detection and Spool Diagnostics via Zowe
+  hosts: zos_lpar1
+  gather_facts: false
+  vars:
+    hlq: ZOSMF.DEMO
+    zowe_endpoint: "http://127.0.0.1:7554"
+  tasks:
+    - name: Authenticate with Zowe API Mediation Layer
+      zowe_auth:
+        endpoint: "{{ zowe_endpoint }}"
+        username: ZOSUSER
+        profile: zosmf_sim
+
+    - name: Ensure JCL library exists before uploading faulty job
+      ibm.ibm_zos_core.zos_data_set:
+        name: "{{ hlq }}.JCL"
+        type: pds
+        space_primary: 2
+        space_type: trk
+        record_format: FB
+        record_length: 80
+        state: present
+
+    - name: Upload broken JCL referencing a missing dataset
+      zowe_files:
+        action: upload
+        src: src/mainframe/BROKEN.jcl
+        dest: "{{ hlq }}.JCL(BROKEN)"
+
+    - name: Submit broken JCL job and capture JES2 error details
+      ibm.ibm_zos_core.zos_job_submit:
+        src: "{{ hlq }}.JCL(BROKEN)"
+        location: data_set
+        wait_time_s: 10
+        return_output: true
+      ignore_errors: true
+      register: failed_job
+
+    - name: Inspect captured JES2 failure diagnostics
+      ansible.builtin.debug:
+        msg: "Captured {{ failed_job.job_id }} status={{ failed_job.ret_code }}: {{ failed_job.error_summary }}"
