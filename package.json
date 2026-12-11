@@ -1,0 +1,19 @@
+{
+  "name": "zowe-ansible-sim",
+  "version": "1.0.0",
+  "description": "Local CLI simulation demonstrating Ansible automation in Zowe (Zowe API ML, z/OSMF REST, Zowe CLI, and Ansible z/OS playbooks)",
+  "type": "module",
+  "main": "bin/sim.mjs",
+  "bin": {
+    "zowe-ansible-sim": "./bin/sim.mjs"
+  },
+  "scripts": {
+    "start": "node bin/sim.mjs",
+    "demo": "node bin/sim.mjs demo",
+    "demo:auto": "node bin/sim.mjs demo --auto",
+    "playbook": "node bin/sim.mjs playbook playbooks/01_provision_and_deploy.yml",
+    "test": "node --test tests/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage tests/*.test.mjs"
+  },
+  "license": "MIT"
+}

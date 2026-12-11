@@ -1,0 +1,27 @@
+{
+  "$schema": "./zowe.schema.json",
+  "profiles": {
+    "zosmf_sim": {
+      "type": "zosmf",
+      "properties": {
+        "port": 7554,
+        "basePath": "/ibmzosmf/api/v1"
+      }
+    },
+    "base_sim": {
+      "type": "base",
+      "properties": {
+        "host": "127.0.0.1",
+        "port": 7554,
+        "rejectUnauthorized": false,
+        "tokenType": "apimlAuthenticationToken"
+      },
+      "secure": []
+    }
+  },
+  "defaults": {
+    "zosmf": "zosmf_sim",
+    "base": "base_sim"
+  },
+  "autoStore": true
+}
